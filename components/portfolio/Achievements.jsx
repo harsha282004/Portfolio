@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
+import Image from 'next/image';
 import { Check, Lock } from 'lucide-react';
 import SectionShell from './hud/SectionShell';
 import HudHeading from './hud/HudHeading';
@@ -28,7 +29,7 @@ export default function Achievements() {
 
       <ul className="mt-10 grid gap-5 md:mt-14 md:grid-cols-2 md:gap-6">
         {achievements.items.map((item, i) => (
-          <li key={item.id}>
+          <li key={item.id} className={item.wide ? 'md:col-span-2' : undefined}>
             <AchievementBadge item={item} delay={0.25 * i} />
           </li>
         ))}
@@ -79,7 +80,9 @@ function AchievementBadge({ item, delay }) {
             </>
           )}
         </span>
-        <span className="font-display text-lg font-bold tracking-wide hud-glow-text">{item.year}</span>
+        {item.year && (
+          <span className="font-display text-lg font-bold tracking-wide hud-glow-text">{item.year}</span>
+        )}
       </div>
       {/* decrypt bar (animation only — not a measurement) */}
       <span aria-hidden className="block h-px w-full bg-hud-line">
@@ -134,6 +137,29 @@ function AchievementBadge({ item, delay }) {
           <p className="mt-3 text-[15px] leading-relaxed text-ink-dim">{item.description}</p>
         </div>
       </div>
+
+      {item.photos && (
+        <div
+          className="grid items-center gap-3 px-5 pb-5 sm:[grid-template-columns:var(--cols)] md:px-7 md:pb-7"
+          style={{ '--cols': item.photos.map((ph) => `${ratio(ph.aspect)}fr`).join(' ') }}
+        >
+          {item.photos.map((ph) => (
+            <div
+              key={ph.src}
+              className="hud-corners relative w-full overflow-hidden border border-hud-line-strong"
+              style={{ aspectRatio: ph.aspect }}
+            >
+              <Image src={ph.src} alt={ph.alt} fill sizes="(max-width: 640px) 90vw, 40vw" className="object-cover" />
+            </div>
+          ))}
+        </div>
+      )}
     </motion.article>
   );
+}
+
+/** '1600 / 1200' -> grid fr weight so photos share one height without cropping. */
+function ratio(aspect) {
+  const [w, h] = aspect.split('/').map(Number);
+  return (w / h).toFixed(3);
 }

@@ -3,13 +3,14 @@
 import { Fragment, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Star } from 'lucide-react';
+import { ChevronRight, Star, Trophy } from 'lucide-react';
 import SectionShell from './hud/SectionShell';
 import HudHeading from './hud/HudHeading';
 import Reveal from './Reveal';
 import {
   ProjectImage,
   ImageSequence,
+  ProjectGallery,
   FlowSteps,
   ProjectLinks,
   TechTags,
@@ -81,7 +82,7 @@ export default function Projects() {
                 <Fragment key={m.id}>
                   {groupStart && (
                     <li aria-hidden className="flex items-center gap-3 pb-0.5 pt-3">
-                      <span className="hud-label">{m.group} Internship · Full-Stack Suite</span>
+                      <span className="hud-label">{m.groupLabel ?? m.group}</span>
                       <span className="h-px flex-1 bg-hud-line-strong" />
                     </li>
                   )}
@@ -169,6 +170,7 @@ function MissionTab({ m, active, expanded, onClick, onKeyDown, buttonRef }) {
             Primary Mission
           </span>
         )}
+        {m.hackathon && <HackathonBadge className="mb-1.5" />}
         <span
           className={`block truncate font-display font-bold uppercase leading-tight tracking-tight transition-colors ${
             m.featured ? 'text-lg md:text-xl' : 'text-base md:text-[17px]'
@@ -213,6 +215,7 @@ function MissionBriefing({ m, desktop = false }) {
         <span className="hud-label hud-label-accent">Mission Briefing // {m.index}</span>
         <span className="flex items-center gap-3">
           {m.featured && <span className="hud-label text-hud-bright">Primary</span>}
+          {m.hackathon && <HackathonBadge />}
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
             <span className="hud-label">{m.status}</span>
@@ -222,7 +225,9 @@ function MissionBriefing({ m, desktop = false }) {
 
       <div className="p-5 md:p-7">
         {/* media */}
-        {m.sequence ? (
+        {m.gallery && m.images.length > 1 ? (
+          <ProjectGallery images={m.images} title={m.shortTitle} />
+        ) : m.sequence ? (
           <div>
             <ImageSequence images={m.images} />
             <p className="mt-3 hud-label text-center">Before → Detected change → After</p>
@@ -255,12 +260,20 @@ function MissionBriefing({ m, desktop = false }) {
         >
           {m.title}
         </h3>
+        {m.subtitle && (
+          <p className="mt-2 font-hud text-[11px] uppercase tracking-[0.18em] text-hud-bright md:text-xs">
+            {m.subtitle}
+          </p>
+        )}
 
         <div className="mt-6">
           <p className="hud-label">Objective</p>
           <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-ink-dim md:text-base">
             {m.objective}
           </p>
+          {m.description && (
+            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-ink-dim md:text-base">{m.description}</p>
+          )}
           {m.context && <p className="mt-2 text-sm text-ink-mute">{m.context}</p>}
         </div>
 
@@ -315,5 +328,17 @@ function MissionBriefing({ m, desktop = false }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** Restrained gold distinction for hackathon projects (no event details implied). */
+function HackathonBadge({ className = '' }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 border border-amber-300/30 bg-amber-300/[0.06] px-2 py-0.5 font-hud text-[9px] font-semibold uppercase tracking-[0.2em] text-amber-300 ${className}`}
+    >
+      <Trophy aria-hidden className="h-3 w-3" />
+      Hackathon Project
+    </span>
   );
 }

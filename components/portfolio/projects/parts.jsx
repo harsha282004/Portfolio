@@ -1,12 +1,16 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Image from 'next/image';
+import * as Dialog from '@radix-ui/react-dialog';
 import {
   Github,
   ArrowUpRight,
   ArrowRight,
+  ArrowLeft,
   ChevronRight,
+  Maximize2,
+  X,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -94,6 +98,141 @@ export function ImageSequence({ images, sizes = '(max-width: 640px) 100vw, 30vw'
           <ProjectImage src={im.src} label={im.label} alt={im.alt} aspect={im.aspect} sizes={sizes} />
         </Fragment>
       ))}
+    </div>
+  );
+}
+
+/**
+ * ProjectGallery — browsable screenshots for a mission.
+ * Prev / next controls, an image counter, a thumbnail strip and a fullscreen
+ * inspector (Radix dialog, same pattern as the certificate viewer). Images keep
+ * their native aspect ratio (object-contain, never cropped). Keyboard: Left /
+ * Right arrows switch images while the gallery has focus.
+ */
+export function ProjectGallery({ images, title, sizes = '(max-width: 1023px) 100vw, 60vw' }) {
+  const [i, setI] = useState(0);
+  const [open, setOpen] = useState(false);
+  const n = images.length;
+  const go = (d) => setI((c) => (c + d + n) % n);
+  const cur = images[i];
+  const counter = `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+
+  // Lenis drives wheel scrolling itself; pause it while the viewer is open.
+  useEffect(() => {
+    if (!open) return;
+    window.__lenis?.stop();
+    return () => window.__lenis?.start();
+  }, [open]);
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      go(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      go(1);
+    }
+  };
+
+  const navBtn =
+    'flex h-9 w-9 flex-none items-center justify-center border border-hud-line-strong text-ink-dim transition-colors hover:border-hud hover:text-ink focus-visible:border-hud';
+
+  return (
+    <div role="group" aria-roledescription="carousel" aria-label={`${title} screenshots`} onKeyDown={onKeyDown}>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Trigger asChild>
+          <button
+            type="button"
+            aria-label={`Inspect screenshot fullscreen: ${cur.label}`}
+            className="group/shot relative block w-full text-left"
+          >
+            <ProjectImage src={cur.src} alt={cur.alt} label={cur.label} aspect={cur.aspect} sizes={sizes} />
+            <span
+              aria-hidden
+              className="absolute bottom-3 right-3 flex items-center gap-1.5 border border-hud-line-strong bg-void/70 px-2 py-1 font-hud text-[10px] uppercase tracking-[0.2em] text-ink-dim opacity-0 backdrop-blur-sm transition-opacity group-hover/shot:opacity-100 group-focus-visible/shot:opacity-100 max-md:opacity-100"
+            >
+              <Maximize2 className="h-3 w-3" /> Inspect
+            </span>
+          </button>
+        </Dialog.Trigger>
+
+        <Dialog.Portal>
+          <Dialog.Overlay className="vault-overlay fixed inset-0 z-[80] bg-void/90" />
+          <Dialog.Content
+            onKeyDown={onKeyDown}
+            className="vault-dialog fixed left-1/2 top-1/2 z-[90] w-[min(1400px,96vw)] -translate-x-1/2 -translate-y-1/2 outline-none"
+          >
+            <div className="hud-corners hud-panel relative bg-deep">
+              <div className="flex items-center justify-between gap-3 border-b border-hud-line-strong px-4 py-3 md:px-5">
+                <Dialog.Title className="hud-label hud-label-accent truncate">
+                  {title} · {cur.label}
+                </Dialog.Title>
+                <Dialog.Close
+                  aria-label="Close screenshot viewer"
+                  className={navBtn}
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </Dialog.Close>
+              </div>
+              <Dialog.Description className="sr-only">{cur.alt}</Dialog.Description>
+              <div className="relative mx-auto w-full" style={{ aspectRatio: cur.aspect, maxHeight: '76vh' }}>
+                <Image src={cur.src} alt={cur.alt} fill sizes="96vw" className="object-contain" />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-hud-line-strong px-4 py-3 md:px-5">
+                <button type="button" onClick={() => go(-1)} aria-label="Previous screenshot" className={navBtn}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden />
+                </button>
+                <span className="hud-label" aria-live="polite">
+                  {counter}
+                </span>
+                <button type="button" onClick={() => go(1)} aria-label="Next screenshot" className={navBtn}>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* controls */}
+      <div className="mt-3 flex items-center gap-3">
+        <button type="button" onClick={() => go(-1)} aria-label="Previous screenshot" className={navBtn}>
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+        </button>
+        <span className="hud-label hud-label-accent min-w-[4.5rem] text-center" aria-live="polite">
+          {counter}
+        </span>
+        <button type="button" onClick={() => go(1)} aria-label="Next screenshot" className={navBtn}>
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </button>
+        <span className="hud-label ml-auto hidden truncate sm:block">{cur.label}</span>
+      </div>
+
+      {/* thumbnails */}
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(72px,128px))] gap-2">
+        {images.map((im, k) => (
+          <li key={im.src}>
+            <button
+              type="button"
+              onClick={() => setI(k)}
+              aria-label={`Show screenshot ${k + 1}: ${im.label}`}
+              aria-current={k === i || undefined}
+              className={`relative block w-full overflow-hidden border transition-colors ${
+                k === i ? 'border-hud' : 'border-hud-line-strong hover:border-hud/60'
+              }`}
+              style={{ aspectRatio: '16 / 9' }}
+            >
+              <Image
+                src={im.src}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 20vw, 120px"
+                className={`object-cover object-top transition-opacity ${k === i ? 'opacity-100' : 'opacity-55 hover:opacity-90'}`}
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
